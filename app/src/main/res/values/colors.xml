@@ -1,5 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Base -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Brand & Accent (Emerald / Teal Fintech Palette) -->
+    <color name="primary">#0F766E</color>
+    <color name="primary_dark">#115E59</color>
+    <color name="primary_light">#14B8A6</color>
+    <color name="primary_container">#CCFBF1</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="on_primary_container">#042F2E</color>
+
+    <color name="secondary">#0284C7</color>
+    <color name="secondary_container">#E0F2FE</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="on_secondary_container">#0C4A6E</color>
+
+    <color name="accent">#F59E0B</color>
+    <color name="accent_container">#FEF3C7</color>
+    <color name="on_accent_container">#78350F</color>
+
+    <!-- Adaptive Theme Color Roles (Overridden in values-night/colors.xml) -->
+    <color name="primary_adaptive">#0F766E</color>
+    <color name="on_primary_adaptive">#FFFFFF</color>
+    <color name="secondary_adaptive">#0284C7</color>
+    <color name="on_secondary_adaptive">#FFFFFF</color>
+
+    <!-- Surfaces & Neutrals (Light Mode) -->
+    <color name="bg_screen">#F8FAFC</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_variant">#F1F5F9</color>
+    <color name="outline">#E2E8F0</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="text_muted">#94A3B8</color>
+
+    <!-- Hero Banner Gradient (Always rich teal with white text) -->
+    <color name="hero_gradient_start">#0F766E</color>
+    <color name="hero_gradient_center">#0D9488</color>
+    <color name="hero_gradient_end">#115E59</color>
+    <color name="hero_text_primary">#FFFFFF</color>
+    <color name="hero_text_secondary">#CCFBF1</color>
+    <color name="hero_pill_bg">#26FFFFFF</color>
+
+    <!-- Budget & Status Colors -->
+    <color name="status_safe">#10B981</color>
+    <color name="status_safe_bg">#D1FAE5</color>
+    <color name="status_warn">#F59E0B</color>
+    <color name="status_warn_bg">#FEF3C7</color>
+    <color name="status_danger">#EF4444</color>
+    <color name="status_danger_bg">#FEE2E2</color>
+
+    <!-- Category Accent & Soft Tint Colors -->
+    <color name="cat_food">#EA580C</color>
+    <color name="cat_food_tint">#FFEDD5</color>
+    <color name="cat_rent">#0F766E</color>
+    <color name="cat_rent_tint">#CCFBF1</color>
+    <color name="cat_transport">#0284C7</color>
+    <color name="cat_transport_tint">#E0F2FE</color>
+    <color name="cat_internet">#7C3AED</color>
+    <color name="cat_internet_tint">#EDE9FE</color>
+    <color name="cat_laundry">#0891B2</color>
+    <color name="cat_laundry_tint">#CFFAFE</color>
+    <color name="cat_study">#D97706</color>
+    <color name="cat_study_tint">#FEF3C7</color>
+    <color name="cat_other">#64748B</color>
+    <color name="cat_other_tint">#F1F5F9</color>
+
+    <!-- Avatar Backgrounds -->
+    <color name="avatar_bg_1">#CCFBF1</color>
+    <color name="avatar_bg_2">#E0F2FE</color>
+    <color name="avatar_bg_3">#FEF3C7</color>
+    <color name="avatar_bg_4">#EDE9FE</color>
 </resources>

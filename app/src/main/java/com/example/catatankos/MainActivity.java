@@ -1,29 +1,29 @@
 package com.example.catatankos;
 
-import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.annotation.IdRes;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.fragment.app.Fragment;
 
 import com.example.catatankos.databinding.ActivityMainBinding;
+import com.example.catatankos.fragment.DashboardFragment;
+import com.example.catatankos.fragment.ExpenseListFragment;
+import com.example.catatankos.fragment.ProfileFragment;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
-
+/**
+ * Root activity hosting the 3-tab BottomNavigationView (Dashboard, Catatan, Profil).
+ */
 public class MainActivity extends AppCompatActivity {
 
+    private static final String KEY_SELECTED_TAB = "selected_tab";
+
     private ActivityMainBinding binding;
-    private DatabaseHelper db;
-    private ExpenseAdapter adapter;
+    private int selectedTabId = R.id.nav_dashboard;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,70 +31,85 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+        applySystemBarInsets();
+
+        if (savedInstanceState != null) {
+            selectedTabId = savedInstanceState.getInt(KEY_SELECTED_TAB, R.id.nav_dashboard);
+        }
+
+        setupBottomNavigation();
+
+        if (savedInstanceState == null) {
+            binding.bottomNav.setSelectedItemId(R.id.nav_dashboard);
+        } else {
+            binding.bottomNav.setSelectedItemId(selectedTabId);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_SELECTED_TAB, selectedTabId);
+    }
+
+    /**
+     * Allows child fragments to switch the active bottom navigation tab cleanly.
+     *
+     * @param menuItemId One of {@code R.id.nav_dashboard}, {@code R.id.nav_notes}, or {@code R.id.nav_profile}.
+     */
+    public void switchToTab(@IdRes int menuItemId) {
+        if (binding != null) {
+            binding.bottomNav.setSelectedItemId(menuItemId);
+        }
+    }
+
+    private void applySystemBarInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            v.setPadding(bars.left, bars.top, bars.right, 0);
             return insets;
         });
 
-        db = new DatabaseHelper(this);
-
-        adapter = new ExpenseAdapter(new ExpenseAdapter.OnExpenseActionListener() {
-            @Override
-            public void onItemClick(Expense expense) {
-                // UPDATE: buka form dalam mode edit
-                Intent intent = new Intent(MainActivity.this, FormActivity.class);
-                intent.putExtra("EXPENSE_ID", expense.getId());
-                startActivity(intent);
-            }
-
-            @Override
-            public void onDeleteClick(Expense expense) {
-                confirmDelete(expense);
-            }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            return insets;
         });
-
-        binding.rvExpenses.setLayoutManager(new LinearLayoutManager(this));
-        binding.rvExpenses.setAdapter(adapter);
-
-        // CREATE: buka form dalam mode tambah
-        binding.fabAdd.setOnClickListener(v ->
-                startActivity(new Intent(MainActivity.this, FormActivity.class)));
     }
 
-    // Data dimuat ulang setiap kembali dari FormActivity
-    @Override
-    protected void onResume() {
-        super.onResume();
-        loadData();
+    private void setupBottomNavigation() {
+        binding.bottomNav.setOnItemSelectedListener(item -> showFragmentForTab(item.getItemId()));
+        binding.bottomNav.setOnItemReselectedListener(item -> {
+            // Keep current fragment instance on reselect.
+        });
     }
 
-    // READ
-    private void loadData() {
-        List<Expense> list = db.getAll();
-        adapter.setData(list);
-        binding.tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+    private boolean showFragmentForTab(@IdRes int itemId) {
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
+        if (selectedTabId == itemId && current != null) {
+            return true;
+        }
 
-        Date now = new Date();
-        String yearMonth = new SimpleDateFormat("yyyy-MM", Locale.US).format(now);
-        String namaBulan = new SimpleDateFormat("MMMM yyyy",
-                Locale.forLanguageTag("id-ID")).format(now);
+        Fragment target;
+        String tag;
+        if (itemId == R.id.nav_dashboard) {
+            target = new DashboardFragment();
+            tag = "tab_dashboard";
+        } else if (itemId == R.id.nav_notes) {
+            target = new ExpenseListFragment();
+            tag = "tab_notes";
+        } else if (itemId == R.id.nav_profile) {
+            target = new ProfileFragment();
+            tag = "tab_profile";
+        } else {
+            return false;
+        }
 
-        binding.tvBulan.setText("Total pengeluaran " + namaBulan);
-        binding.tvTotal.setText(Expense.formatRupiah(db.getTotalByMonth(yearMonth)));
-    }
-
-    // DELETE
-    private void confirmDelete(Expense expense) {
-        new AlertDialog.Builder(this)
-                .setTitle("Hapus pengeluaran?")
-                .setMessage("\"" + expense.getTitle() + "\" akan dihapus permanen.")
-                .setPositiveButton("Hapus", (dialog, which) -> {
-                    db.delete(expense.getId());
-                    loadData();
-                    Toast.makeText(this, "Data dihapus", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Batal", null)
-                .show();
+        selectedTabId = itemId;
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.fragmentContainer, target, tag)
+                .commit();
+        return true;
     }
 }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Background circle -->
+    <path
+        android:fillColor="#EDE9FE"
+        android:pathData="M24,24m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <!-- Jacket -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M9,42.5C11.5,35.5 17.2,32 24,32s12.5,3.5 15,10.5C35,46 29.8,48 24,48s-11,-2 -15,-5.5z" />
+    <!-- Inner shirt -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M20,32.5L24,39l4,-6.5c-1.3,-0.3 -2.6,-0.5 -4,-0.5s-2.7,0.2 -4,0.5z" />
+    <!-- Neck -->
+    <path
+        android:fillColor="#E9B892"
+        android:pathData="M21,28h6v5h-6z" />
+    <!-- Face -->
+    <path
+        android:fillColor="#F5CFA8"
+        android:pathData="M24,13c-4.7,0 -8,3.6 -8,8.4s3.6,8.8 8,8.8 8,-4 8,-8.8S28.7,13 24,13z" />
+    <!-- Beanie / Cap -->
+    <path
+        android:fillColor="#4C1D95"
+        android:pathData="M15.5,18.2c0,-4.8 3.8,-8.4 8.5,-8.4s8.5,3.6 8.5,8.4z" />
+    <path
+        android:fillColor="#A78BFA"
+        android:pathData="M14.8,17.2h18.4c0.6,0 1,0.4 1,1v1c0,0.6 -0.4,1 -1,1H14.8c-0.6,0 -1,-0.4 -1,-1v-1c0,-0.6 0.4,-1 1,-1z" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M20.8,22m-1.1,0a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M27.2,22m-1.1,0a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0" />
+    <!-- Smile -->
+    <path
+        android:strokeColor="#7C2D12"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M21.8,25.6c1.3,1.2 3.1,1.2 4.4,0" />
+</vector>

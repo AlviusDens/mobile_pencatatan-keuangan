@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive Brand Roles for Dark Mode -->
+    <color name="primary_adaptive">#2DD4BF</color>
+    <color name="on_primary_adaptive">#042F2E</color>
+    <color name="primary_container">#115E59</color>
+    <color name="on_primary_container">#CCFBF1</color>
+
+    <color name="secondary_adaptive">#38BDF8</color>
+    <color name="on_secondary_adaptive">#082F49</color>
+    <color name="secondary_container">#075985</color>
+    <color name="on_secondary_container">#E0F2FE</color>
+
+    <color name="accent">#FBBF24</color>
+    <color name="accent_container">#78350F</color>
+    <color name="on_accent_container">#FEF3C7</color>
+
+    <!-- Surfaces & Neutrals (Dark Mode High Contrast) -->
+    <color name="bg_screen">#0B1120</color>
+    <color name="surface_card">#111827</color>
+    <color name="surface_variant">#1E293B</color>
+    <color name="outline">#334155</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#64748B</color>
+
+    <!-- Hero Banner Gradient (Slightly deeper teal for dark mode comfort) -->
+    <color name="hero_gradient_start">#0F766E</color>
+    <color name="hero_gradient_center">#115E59</color>
+    <color name="hero_gradient_end">#134E4A</color>
+
+    <!-- Status Colors (Dark Mode Readable) -->
+    <color name="status_safe">#34D399</color>
+    <color name="status_safe_bg">#064E3B</color>
+    <color name="status_warn">#FBBF24</color>
+    <color name="status_warn_bg">#78350F</color>
+    <color name="status_danger">#F87171</color>
+    <color name="status_danger_bg">#7F1D1D</color>
+
+    <!-- Category Soft Tints (Dark Mode) -->
+    <color name="cat_food_tint">#431407</color>
+    <color name="cat_rent_tint">#134E4A</color>
+    <color name="cat_transport_tint">#0C4A6E</color>
+    <color name="cat_internet_tint">#2E1065</color>
+    <color name="cat_laundry_tint">#164E63</color>
+    <color name="cat_study_tint">#451A03</color>
+    <color name="cat_other_tint">#1E293B</color>
+</resources>

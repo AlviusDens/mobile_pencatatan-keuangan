@@ -8,8 +8,10 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -66,7 +68,7 @@ public class DashboardFragment extends Fragment implements ExpenseAdapter.OnExpe
 
         setupRecyclerViews();
         setupClickListeners();
-        loadDashboardData();
+        // Data dimuat di onResume() agar selalu segar (juga setelah kembali dari FormActivity).
     }
 
     @Override
@@ -159,10 +161,9 @@ public class DashboardFragment extends Fragment implements ExpenseAdapter.OnExpe
             binding.progressBudget.setProgress(0);
             binding.progressBudget.setIndicatorColor(
                     ContextCompat.getColor(requireContext(), R.color.white));
-            binding.tvBudgetProgress.setText(
-                    getString(R.string.dashboard_budget_progress_format, 0, Expense.formatRupiah(0L)));
+            binding.tvBudgetProgress.setText(R.string.dashboard_budget_not_set);
             binding.tvBudgetRemaining.setText("");
-            applyStatusPill(R.string.dashboard_status_warn, R.color.status_warn, R.color.status_warn_bg);
+            applyStatusPill(R.string.dashboard_status_unset, R.color.status_warn, R.color.status_warn_bg);
             return;
         }
 
@@ -181,14 +182,14 @@ public class DashboardFragment extends Fragment implements ExpenseAdapter.OnExpe
             binding.tvBudgetRemaining.setText(
                     getString(R.string.dashboard_budget_over) + ": " + Expense.formatRupiah(over));
             binding.progressBudget.setIndicatorColor(
-                    ContextCompat.getColor(requireContext(), R.color.status_danger));
+                    ContextCompat.getColor(requireContext(), R.color.progress_danger));
             applyStatusPill(R.string.dashboard_status_danger, R.color.status_danger, R.color.status_danger_bg);
         } else if (ratio >= 0.80) {
             long remaining = monthlyBudget - totalMonth;
             binding.tvBudgetRemaining.setText(
                     getString(R.string.dashboard_budget_remaining) + ": " + Expense.formatRupiah(remaining));
             binding.progressBudget.setIndicatorColor(
-                    ContextCompat.getColor(requireContext(), R.color.status_warn));
+                    ContextCompat.getColor(requireContext(), R.color.progress_warn));
             applyStatusPill(R.string.dashboard_status_warn, R.color.status_warn, R.color.status_warn_bg);
         } else {
             long remaining = monthlyBudget - totalMonth;
@@ -200,7 +201,7 @@ public class DashboardFragment extends Fragment implements ExpenseAdapter.OnExpe
         }
     }
 
-    private void applyStatusPill(int labelRes, int textColorRes, int bgColorRes) {
+    private void applyStatusPill(@StringRes int labelRes, @ColorRes int textColorRes, @ColorRes int bgColorRes) {
         binding.tvBudgetStatus.setText(labelRes);
         binding.tvBudgetStatus.setTextColor(ContextCompat.getColor(requireContext(), textColorRes));
         GradientDrawable pill = new GradientDrawable();

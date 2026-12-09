@@ -1,40 +1,38 @@
 package com.example.catatankos.model;
 
-/**
- * Immutable user profile model for resident identity, monthly budget, and avatar selection.
- */
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/** Profil pengguna: nama, nama kos, anggaran bulanan, serta foto/avatar. */
 public class UserProfile {
+
     private final String name;
     private final String kosName;
-    private final String email;
     private final long monthlyBudget;
     private final int avatarIndex;
+    @Nullable
     private final String photoUri;
 
-    public UserProfile(String name,
-                       String kosName,
-                       String email,
+    public UserProfile(@NonNull String name,
+                       @Nullable String kosName,
                        long monthlyBudget,
                        int avatarIndex,
-                       String photoUri) {
+                       @Nullable String photoUri) {
         this.name = name;
         this.kosName = kosName;
-        this.email = email;
         this.monthlyBudget = monthlyBudget;
-        this.avatarIndex = (avatarIndex < 0 || avatarIndex > 3) ? 0 : avatarIndex;
-        this.photoUri = photoUri != null ? photoUri : "";
+        this.avatarIndex = avatarIndex;
+        this.photoUri = photoUri;
     }
 
+    @NonNull
     public String getName() {
         return name;
     }
 
+    @Nullable
     public String getKosName() {
         return kosName;
-    }
-
-    public String getEmail() {
-        return email;
     }
 
     public long getMonthlyBudget() {
@@ -45,11 +43,8 @@ public class UserProfile {
         return avatarIndex;
     }
 
+    @Nullable
     public String getPhotoUri() {
         return photoUri;
-    }
-
-    public boolean hasCustomPhoto() {
-        return photoUri != null && !photoUri.trim().isEmpty();
     }
 }

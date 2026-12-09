@@ -1,25 +1,27 @@
 package com.example.catatankos.model;
 
-/**
- * Immutable aggregated summary of expenses for a single category.
- */
+import androidx.annotation.NonNull;
+
+/** Total pengeluaran per kategori dalam satu periode. */
 public class CategorySummary {
+
     private final String category;
-    private final long totalAmount;
+    private final long total;
     private final int count;
 
-    public CategorySummary(String category, long totalAmount, int count) {
+    public CategorySummary(@NonNull String category, long total, int count) {
         this.category = category;
-        this.totalAmount = totalAmount;
+        this.total = total;
         this.count = count;
     }
 
+    @NonNull
     public String getCategory() {
         return category;
     }
 
-    public long getTotalAmount() {
-        return totalAmount;
+    public long getTotal() {
+        return total;
     }
 
     public int getCount() {

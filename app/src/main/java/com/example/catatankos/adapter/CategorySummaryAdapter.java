@@ -6,32 +6,55 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.catatankos.R;
 import com.example.catatankos.databinding.ItemCategorySummaryBinding;
 import com.example.catatankos.model.CategorySummary;
 import com.example.catatankos.model.Expense;
+import com.example.catatankos.util.CategoryStyle;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * RecyclerView adapter for rendering monthly expense breakdowns per category on the Dashboard.
- */
+/** Menampilkan ringkasan pengeluaran per kategori beserta persentasenya. */
 public class CategorySummaryAdapter extends RecyclerView.Adapter<CategorySummaryAdapter.ViewHolder> {
 
-    private List<CategorySummary> items = new ArrayList<>();
-    private long totalMonthExpense = 0L;
+    private final List<CategorySummary> items = new ArrayList<>();
+    private long grandTotal;
 
-    public CategorySummaryAdapter() {
+    public void setData(@NonNull List<CategorySummary> data, long total) {
+        items.clear();
+        items.addAll(data);
+        grandTotal = total;
+        notifyDataSetChanged();
     }
 
-    public void setData(List<CategorySummary> newItems, long totalMonthExpense) {
-        if (newItems == null) {
-            this.items = new ArrayList<>();
-        } else {
-            this.items = new ArrayList<>(newItems);
-        }
-        this.totalMonthExpense = Math.max(0L, totalMonthExpense);
-        notifyDataSetChanged();
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        return new ViewHolder(ItemCategorySummaryBinding.inflate(
+                LayoutInflater.from(parent.getContext()), parent, false));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        CategorySummary summary = items.get(position);
+        ItemCategorySummaryBinding b = holder.binding;
+
+        int percent = grandTotal > 0
+                ? (int) Math.round(summary.getTotal() * 100.0 / grandTotal)
+                : 0;
+
+        b.tvCategory.setText(summary.getCategory());
+        b.tvAmount.setText(Expense.formatRupiah(summary.getTotal()));
+        b.tvPercent.setText(b.getRoot().getContext().getString(R.string.percent_format, percent));
+        b.progressCategory.setProgress(Math.min(100, percent));
+        b.progressCategory.setIndicatorColor(CategoryStyle.color(summary.getCategory()));
+        CategoryStyle.bindIcon(b.ivCategoryIcon, summary.getCategory());
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
@@ -41,45 +64,5 @@ public class CategorySummaryAdapter extends RecyclerView.Adapter<CategorySummary
             super(binding.getRoot());
             this.binding = binding;
         }
-    }
-
-    @NonNull
-    @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemCategorySummaryBinding binding = ItemCategorySummaryBinding.inflate(
-                LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(binding);
-    }
-
-    @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        CategorySummary item = items.get(position);
-        String category = item.getCategory();
-        String displayCategory = (category == null || category.trim().isEmpty())
-                ? "Lainnya"
-                : category;
-
-        ExpenseAdapter.bindCategoryBadge(
-                holder.binding.flCategoryBadge,
-                holder.binding.ivCategoryIcon,
-                category);
-
-        holder.binding.tvCategoryName.setText(displayCategory);
-        holder.binding.tvTransactionCount.setText(item.getCount() + " transaksi");
-        holder.binding.tvCategoryAmount.setText(Expense.formatRupiah(item.getTotalAmount()));
-
-        int percentage = 0;
-        if (totalMonthExpense > 0 && item.getTotalAmount() > 0) {
-            percentage = (int) Math.round((item.getTotalAmount() * 100.0) / totalMonthExpense);
-            percentage = Math.max(0, Math.min(100, percentage));
-        }
-        holder.binding.tvCategoryPercent.setText(percentage + "%");
-        holder.binding.progressCategory.setProgress(percentage);
-        holder.binding.progressCategory.setIndicatorColor(Expense.getCategoryColor(category));
-    }
-
-    @Override
-    public int getItemCount() {
-        return items.size();
     }
 }

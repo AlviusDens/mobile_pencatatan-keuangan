@@ -1,29 +1,41 @@
 package com.example.catatankos.model;
 
-import java.text.NumberFormat;
+import androidx.annotation.NonNull;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Data model for a single expense record. Dates are stored as {@code yyyy-MM-dd}.
+ */
 public class Expense {
+
+    /** Urutan kategori dipakai juga oleh {@link com.example.catatankos.util.CategoryStyle}. */
     public static final List<String> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
             "Makan & Minum",
-            "Sewa Kos",
             "Transportasi",
-            "Pulsa & Internet",
-            "Laundry",
-            "Kebutuhan Kuliah",
-            "Lainnya"
-    ));
+            "Kebutuhan Kos",
+            "Tagihan",
+            "Belanja",
+            "Kesehatan",
+            "Hiburan",
+            "Pendidikan",
+            "Lainnya"));
+
+    private static final Locale ID = Locale.forLanguageTag("id-ID");
 
     private final int id;
     private final String title;
     private final String category;
     private final long amount;
-    private final String date; // format yyyy-MM-dd
+    private final String date;
 
-    public Expense(int id, String title, String category, long amount, String date) {
+    public Expense(int id, @NonNull String title, @NonNull String category, long amount, @NonNull String date) {
         this.id = id;
         this.title = title;
         this.category = category;
@@ -31,80 +43,60 @@ public class Expense {
         this.date = date;
     }
 
-    public int getId() { return id; }
-    public String getTitle() { return title; }
-    public String getCategory() { return category; }
-    public long getAmount() { return amount; }
-    public String getDate() { return date; }
+    public int getId() {
+        return id;
+    }
 
-    // Mengubah angka 1500000 menjadi "Rp 1.500.000"
+    @NonNull
+    public String getTitle() {
+        return title;
+    }
+
+    @NonNull
+    public String getCategory() {
+        return category;
+    }
+
+    public long getAmount() {
+        return amount;
+    }
+
+    @NonNull
+    public String getDate() {
+        return date;
+    }
+
+    public boolean sameContent(@NonNull Expense other) {
+        return id == other.id
+                && amount == other.amount
+                && title.equals(other.title)
+                && category.equals(other.category)
+                && date.equals(other.date);
+    }
+
+    /** Contoh: 1500000 -> "Rp 1.500.000" (deterministik, tidak tergantung locale perangkat). */
+    @NonNull
     public static String formatRupiah(long amount) {
-        NumberFormat nf = NumberFormat.getInstance(Locale.forLanguageTag("id-ID"));
-        return "Rp " + nf.format(amount);
+        StringBuilder digits = new StringBuilder(String.valueOf(Math.abs(amount)));
+        for (int i = digits.length() - 3; i > 0; i -= 3) {
+            digits.insert(i, '.');
+        }
+        return (amount < 0 ? "-Rp " : "Rp ") + digits;
     }
 
-    /** Returns an ARGB accent color associated with the given expense category. */
-    public static int getCategoryColor(String category) {
-        if (category == null) {
-            return 0xFF64748B;
-        }
-        switch (category) {
-            case "Makan & Minum":
-                return 0xFFEA580C;
-            case "Sewa Kos":
-                return 0xFF0F766E;
-            case "Transportasi":
-                return 0xFF0284C7;
-            case "Pulsa & Internet":
-                return 0xFF7C3AED;
-            case "Laundry":
-                return 0xFF0891B2;
-            case "Kebutuhan Kuliah":
-                return 0xFFD97706;
-            default:
-                return 0xFF64748B;
-        }
-    }
-
-    /** Returns a soft ARGB background tint color associated with the given expense category. */
-    public static int getCategoryTintColor(String category) {
-        if (category == null) {
-            return 0xFFF1F5F9;
-        }
-        switch (category) {
-            case "Makan & Minum":
-                return 0xFFFFEDD5;
-            case "Sewa Kos":
-                return 0xFFCCFBF1;
-            case "Transportasi":
-                return 0xFFE0F2FE;
-            case "Pulsa & Internet":
-                return 0xFFEDE9FE;
-            case "Laundry":
-                return 0xFFCFFAFE;
-            case "Kebutuhan Kuliah":
-                return 0xFFFEF3C7;
-            default:
-                return 0xFFF1F5F9;
-        }
-    }
-
-    /** Returns a compact display label for the given expense category. */
-    public static String getCategoryShortLabel(String category) {
-        if (category == null || category.trim().isEmpty()) {
-            return "Lainnya";
-        }
-        switch (category) {
-            case "Makan & Minum":
-                return "Makan";
-            case "Transportasi":
-                return "Transport";
-            case "Pulsa & Internet":
-                return "Internet";
-            case "Kebutuhan Kuliah":
-                return "Kuliah";
-            default:
-                return category;
+    /** Contoh: "2026-12-02" -> "2 Des 2026". Jika gagal diparse, nilai asli dikembalikan. */
+    @NonNull
+    public static String formatDisplayDate(@NonNull String isoDate) {
+        try {
+            SimpleDateFormat parser = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            parser.setLenient(false);
+            Date parsed = parser.parse(isoDate);
+            if (parsed == null) {
+                return isoDate;
+            }
+            return new SimpleDateFormat("d MMM yyyy", ID).format(parsed);
+        } catch (ParseException e) {
+            return isoDate;
         }
     }
 }

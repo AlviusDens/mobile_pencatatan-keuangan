@@ -1,68 +1,69 @@
 package com.example.catatankos.fragment;
 
 import android.content.Context;
-import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.exifinterface.media.ExifInterface;
 import androidx.fragment.app.Fragment;
 
 import com.example.catatankos.R;
 import com.example.catatankos.databinding.FragmentProfileBinding;
-import com.example.catatankos.model.DatabaseHelper;
-import com.example.catatankos.model.Expense;
 import com.example.catatankos.model.UserProfile;
 import com.example.catatankos.model.UserProfileManager;
-import com.google.android.material.imageview.ShapeableImageView;
-import com.google.android.material.shape.RelativeCornerSize;
-import com.google.android.material.shape.ShapeAppearanceModel;
+import com.example.catatankos.util.RupiahTextWatcher;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 /**
- * Profile and monthly budget configuration screen with preset avatars and gallery photo support.
+ * Profil pengguna: foto (galeri) atau avatar bawaan, nama, nama kos, dan anggaran bulanan.
  */
 public class ProfileFragment extends Fragment {
 
-    private static final String KEY_AVATAR_INDEX = "state_avatar_index";
-    private static final String KEY_PHOTO_URI = "state_photo_uri";
+    private static final int[] AVATAR_COLORS = {
+            Color.parseColor("#6366F1"),
+            Color.parseColor("#EC4899"),
+            Color.parseColor("#10B981"),
+            Color.parseColor("#F59E0B"),
+            Color.parseColor("#0EA5E9"),
+            Color.parseColor("#EF4444")
+    };
+    private static final int MAX_PHOTO_PX = 512;
 
     private FragmentProfileBinding binding;
     private UserProfileManager profileManager;
-    private DatabaseHelper db;
+    private int selectedAvatar;
+    @Nullable
+    private String photoUri;
+    @Nullable
+    private String savedPhotoUri;
 
-    private int selectedAvatarIndex = UserProfileManager.DEFAULT_AVATAR_INDEX;
-    private String selectedPhotoUri = UserProfileManager.DEFAULT_PHOTO_URI;
-
-    private final ActivityResultLauncher<String[]> galleryPickerLauncher =
-            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-                if (uri == null || getContext() == null) {
-                    return;
-                }
-                try {
-                    requireContext().getContentResolver().takePersistableUriPermission(
-                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (SecurityException | UnsupportedOperationException ignored) {
-                    // Some document providers do not grant persistable permissions.
-                }
-                selectedPhotoUri = uri.toString();
-                if (binding != null) {
-                    refreshAvatarPreview();
-                }
-            });
+    private final ActivityResultLauncher<String> pickImage =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::onImagePicked);
 
     public ProfileFragment() {
         // Required empty public constructor
@@ -82,27 +83,24 @@ public class ProfileFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         profileManager = new UserProfileManager(requireContext());
-        db = new DatabaseHelper(requireContext());
+        UserProfile profile = profileManager.getProfile();
+        selectedAvatar = profile.getAvatarIndex();
+        photoUri = profile.getPhotoUri();
+        savedPhotoUri = profile.getPhotoUri();
 
-        applyCircularShapesToPresets();
-        populateProfileForm(savedInstanceState);
-        setupListeners();
-        refreshMonthlyStats();
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (binding != null) {
-            refreshMonthlyStats();
+        binding.etName.setText(profile.getName());
+        binding.etKosName.setText(profile.getKosName());
+        binding.etBudget.addTextChangedListener(new RupiahTextWatcher());
+        if (profile.getMonthlyBudget() > 0) {
+            binding.etBudget.setText(String.valueOf(profile.getMonthlyBudget()));
         }
-    }
 
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putInt(KEY_AVATAR_INDEX, selectedAvatarIndex);
-        outState.putString(KEY_PHOTO_URI, selectedPhotoUri);
+        buildAvatarOptions();
+        refreshAvatar();
+
+        binding.btnChangePhoto.setOnClickListener(v -> pickImage.launch("image/*"));
+        binding.ivAvatar.setOnClickListener(v -> pickImage.launch("image/*"));
+        binding.btnSaveProfile.setOnClickListener(v -> save());
     }
 
     @Override
@@ -111,204 +109,226 @@ public class ProfileFragment extends Fragment {
         binding = null;
     }
 
-    private void applyCircularShapesToPresets() {
-        ShapeAppearanceModel circle = createCircleShape();
-        binding.ivPreset1.setShapeAppearanceModel(circle);
-        binding.ivPreset2.setShapeAppearanceModel(circle);
-        binding.ivPreset3.setShapeAppearanceModel(circle);
-        binding.ivPreset4.setShapeAppearanceModel(circle);
+    // ------------------------------------------------------------------ Avatar
+
+    /**
+     * Menampilkan foto profil jika ada; jika tidak, avatar bawaan berwarna.
+     * Dipakai juga oleh {@link DashboardFragment}.
+     */
+    public static void bindAvatar(@NonNull Context context,
+                                  @NonNull ImageView target,
+                                  int avatarIndex,
+                                  @Nullable String photoUri) {
+        if (photoUri != null && !photoUri.isEmpty()) {
+            String path = Uri.parse(photoUri).getPath();
+            if (path != null && new File(path).exists()) {
+                target.setImageURI(Uri.parse(photoUri));
+                return;
+            }
+        }
+        target.setImageDrawable(avatarDrawable(context, avatarIndex, false));
     }
 
-    private void populateProfileForm(@Nullable Bundle savedInstanceState) {
-        UserProfile profile = profileManager.getProfile();
-        if (savedInstanceState != null) {
-            selectedAvatarIndex = savedInstanceState.getInt(KEY_AVATAR_INDEX, profile.getAvatarIndex());
-            selectedPhotoUri = savedInstanceState.getString(KEY_PHOTO_URI, profile.getPhotoUri());
-        } else {
-            selectedAvatarIndex = profile.getAvatarIndex();
-            selectedPhotoUri = profile.getPhotoUri();
+    private static Drawable avatarDrawable(Context context, int index, boolean selected) {
+        int count = AVATAR_COLORS.length;
+        int color = AVATAR_COLORS[((index % count) + count) % count];
+
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(color);
+        if (selected) {
+            circle.setStroke(dp(context, 3), ContextCompat.getColor(context, R.color.primary_adaptive));
         }
 
-        binding.etName.setText(profile.getName());
-        binding.etKosName.setText(profile.getKosName());
-        binding.etEmail.setText(profile.getEmail());
-        binding.etBudget.setText(String.valueOf(profile.getMonthlyBudget()));
-
-        updateHeaderIdentity(profile.getName(), profile.getKosName(), profile.getEmail());
-        refreshAvatarPreview();
+        Drawable icon = ContextCompat.getDrawable(context, R.drawable.ic_person);
+        if (icon == null) {
+            return circle;
+        }
+        Drawable tinted = DrawableCompat.wrap(icon.mutate());
+        DrawableCompat.setTint(tinted, Color.WHITE);
+        int inset = dp(context, 14);
+        return new LayerDrawable(new Drawable[]{circle, new InsetDrawable(tinted, inset)});
     }
 
-    private void setupListeners() {
-        ShapeableImageView[] presets = new ShapeableImageView[]{
-                binding.ivPreset1, binding.ivPreset2, binding.ivPreset3, binding.ivPreset4
-        };
-        for (int i = 0; i < presets.length; i++) {
+    private void buildAvatarOptions() {
+        LinearLayout container = binding.layoutAvatarOptions;
+        container.removeAllViews();
+        for (int i = 0; i < AVATAR_COLORS.length; i++) {
             final int index = i;
-            presets[i].setOnClickListener(v -> {
-                selectedAvatarIndex = index;
-                selectedPhotoUri = "";
-                refreshAvatarPreview();
+            ImageView option = new ImageView(requireContext());
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(dp(requireContext(), 56), dp(requireContext(), 56));
+            params.setMarginEnd(dp(requireContext(), 12));
+            option.setLayoutParams(params);
+            option.setScaleType(ImageView.ScaleType.FIT_XY);
+            option.setContentDescription(getString(R.string.cd_avatar_option, index + 1));
+            option.setOnClickListener(v -> {
+                selectedAvatar = index;
+                photoUri = null; // memilih avatar bawaan menggantikan foto
+                refreshAvatar();
             });
-        }
-
-        binding.btnChooseGallery.setOnClickListener(v ->
-                galleryPickerLauncher.launch(new String[]{"image/*"}));
-
-        binding.btnRemovePhoto.setOnClickListener(v -> {
-            selectedPhotoUri = "";
-            refreshAvatarPreview();
-        });
-
-        binding.btnSaveProfile.setOnClickListener(v -> saveProfile());
-    }
-
-    private void refreshAvatarPreview() {
-        bindAvatar(requireContext(), binding.ivProfileAvatar, selectedAvatarIndex, selectedPhotoUri);
-
-        boolean hasCustomPhoto = selectedPhotoUri != null && !selectedPhotoUri.trim().isEmpty();
-        binding.btnRemovePhoto.setVisibility(hasCustomPhoto ? View.VISIBLE : View.GONE);
-
-        ShapeableImageView[] presets = new ShapeableImageView[]{
-                binding.ivPreset1, binding.ivPreset2, binding.ivPreset3, binding.ivPreset4
-        };
-        int selectedStrokeColor = ContextCompat.getColor(requireContext(), R.color.primary_adaptive);
-        int defaultStrokeColor = ContextCompat.getColor(requireContext(), R.color.outline);
-        float selectedStrokeWidth = dpToPx(3);
-        float defaultStrokeWidth = dpToPx(1);
-
-        for (int i = 0; i < presets.length; i++) {
-            boolean isSelected = !hasCustomPhoto && i == selectedAvatarIndex;
-            presets[i].setStrokeColor(android.content.res.ColorStateList.valueOf(
-                    isSelected ? selectedStrokeColor : defaultStrokeColor));
-            presets[i].setStrokeWidth(isSelected ? selectedStrokeWidth : defaultStrokeWidth);
-            presets[i].setAlpha(isSelected || !hasCustomPhoto ? 1.0f : 0.72f);
+            container.addView(option);
         }
     }
 
-    private void refreshMonthlyStats() {
-        String yearMonth = new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
-        long totalMonth = db.getTotalByMonth(yearMonth);
-        int countMonth = db.getCountByMonth(yearMonth);
-
-        binding.tvStatsTotal.setText(Expense.formatRupiah(totalMonth));
-        binding.tvStatsCount.setText(
-                getString(R.string.dashboard_transaction_count_format, countMonth));
+    private void refreshAvatar() {
+        if (binding == null) {
+            return;
+        }
+        bindAvatar(requireContext(), binding.ivAvatar, selectedAvatar, photoUri);
+        LinearLayout container = binding.layoutAvatarOptions;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            ImageView option = (ImageView) container.getChildAt(i);
+            boolean selected = photoUri == null && i == selectedAvatar;
+            option.setImageDrawable(avatarDrawable(requireContext(), i, selected));
+        }
     }
 
-    private void saveProfile() {
+    // ------------------------------------------------------------------ Foto
+
+    private void onImagePicked(@Nullable Uri uri) {
+        if (uri == null || binding == null) {
+            return;
+        }
+        String stored = copyAvatarToInternalStorage(uri);
+        if (stored == null) {
+            Toast.makeText(requireContext(), R.string.msg_photo_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (photoUri != null && !photoUri.equals(savedPhotoUri)) {
+            deleteStoredPhoto(photoUri); // buang pilihan sebelumnya yang belum disimpan
+        }
+        photoUri = stored;
+        refreshAvatar();
+    }
+
+    /**
+     * Mengecilkan foto (maks {@value #MAX_PHOTO_PX}px), memperbaiki rotasi EXIF, lalu menyimpannya
+     * di penyimpanan internal aplikasi sehingga tidak bergantung pada izin akses galeri.
+     */
+    @Nullable
+    private String copyAvatarToInternalStorage(@NonNull Uri source) {
+        Context context = requireContext();
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = context.getContentResolver().openInputStream(source)) {
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+
+            int sample = 1;
+            while (bounds.outWidth / (sample * 2) >= MAX_PHOTO_PX
+                    && bounds.outHeight / (sample * 2) >= MAX_PHOTO_PX) {
+                sample *= 2;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sample;
+
+            Bitmap bitmap;
+            try (InputStream in = context.getContentResolver().openInputStream(source)) {
+                bitmap = BitmapFactory.decodeStream(in, null, options);
+            }
+            if (bitmap == null) {
+                return null;
+            }
+
+            int rotation = readRotation(source);
+            if (rotation != 0) {
+                Matrix matrix = new Matrix();
+                matrix.postRotate(rotation);
+                Bitmap rotated = Bitmap.createBitmap(
+                        bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+                if (rotated != bitmap) {
+                    bitmap.recycle();
+                    bitmap = rotated;
+                }
+            }
+
+            File out = new File(context.getFilesDir(), "avatar_" + System.currentTimeMillis() + ".jpg");
+            try (FileOutputStream fos = new FileOutputStream(out)) {
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos);
+            }
+            bitmap.recycle();
+            return Uri.fromFile(out).toString();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private int readRotation(@NonNull Uri uri) {
+        try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return 0;
+            }
+            ExifInterface exif = new ExifInterface(in);
+            int orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            switch (orientation) {
+                case ExifInterface.ORIENTATION_ROTATE_90:
+                    return 90;
+                case ExifInterface.ORIENTATION_ROTATE_180:
+                    return 180;
+                case ExifInterface.ORIENTATION_ROTATE_270:
+                    return 270;
+                default:
+                    return 0;
+            }
+        } catch (IOException | RuntimeException e) {
+            return 0;
+        }
+    }
+
+    private static void deleteStoredPhoto(@Nullable String storedUri) {
+        if (storedUri == null) {
+            return;
+        }
+        String path = Uri.parse(storedUri).getPath();
+        if (path != null) {
+            //noinspection ResultOfMethodCallIgnored
+            new File(path).delete();
+        }
+    }
+
+    // ------------------------------------------------------------------ Simpan
+
+    private void save() {
         binding.tilName.setError(null);
-        binding.tilBudget.setError(null);
 
         String name = binding.etName.getText() != null
                 ? binding.etName.getText().toString().trim()
                 : "";
         if (name.isEmpty()) {
-            binding.tilName.setError(getString(R.string.profile_error_name));
-            binding.etName.requestFocus();
+            binding.tilName.setError(getString(R.string.profile_error_name_empty));
             return;
         }
-
-        String budgetText = binding.etBudget.getText() != null
-                ? binding.etBudget.getText().toString().trim()
-                : "";
-        long budget = 0L;
-        if (!budgetText.isEmpty()) {
-            try {
-                budget = Long.parseLong(budgetText);
-            } catch (NumberFormatException ignored) {
-                budget = 0L;
-            }
-        }
-        if (budget <= 0L) {
-            binding.tilBudget.setError(getString(R.string.profile_error_budget));
-            binding.etBudget.requestFocus();
-            return;
-        }
-
         String kosName = binding.etKosName.getText() != null
                 ? binding.etKosName.getText().toString().trim()
                 : "";
-        if (kosName.isEmpty()) {
-            kosName = UserProfileManager.DEFAULT_KOS_NAME;
+        long budget = RupiahTextWatcher.parse(binding.etBudget.getText());
+
+        profileManager.saveProfile(new UserProfile(name, kosName, budget, selectedAvatar, photoUri));
+
+        if (savedPhotoUri != null && !savedPhotoUri.equals(photoUri)) {
+            deleteStoredPhoto(savedPhotoUri); // foto lama sudah tidak dipakai
         }
+        savedPhotoUri = photoUri;
 
-        String email = binding.etEmail.getText() != null
-                ? binding.etEmail.getText().toString().trim()
-                : "";
-        if (email.isEmpty()) {
-            email = UserProfileManager.DEFAULT_EMAIL;
+        hideKeyboard();
+        Toast.makeText(requireContext(), R.string.msg_profile_saved, Toast.LENGTH_SHORT).show();
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = ContextCompat.getSystemService(requireContext(), InputMethodManager.class);
+        View focused = binding.getRoot().findFocus();
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(binding.getRoot().getWindowToken(), 0);
         }
-
-        UserProfile updated = new UserProfile(
-                name,
-                kosName,
-                email,
-                budget,
-                selectedAvatarIndex,
-                selectedPhotoUri
-        );
-        profileManager.saveProfile(updated);
-
-        UserProfile persisted = profileManager.getProfile();
-        updateHeaderIdentity(persisted.getName(), persisted.getKosName(), persisted.getEmail());
-        Toast.makeText(requireContext(), R.string.profile_msg_saved, Toast.LENGTH_SHORT).show();
-    }
-
-    private void updateHeaderIdentity(String name, String kosName, String email) {
-        binding.tvDisplayName.setText(name);
-        binding.tvDisplayKos.setText(kosName);
-        binding.tvDisplayEmail.setText(email);
-    }
-
-    private float dpToPx(int dp) {
-        return dp * getResources().getDisplayMetrics().density;
-    }
-
-    private static ShapeAppearanceModel createCircleShape() {
-        return ShapeAppearanceModel.builder()
-                .setAllCornerSizes(new RelativeCornerSize(0.5f))
-                .build();
-    }
-
-    /**
-     * Loads a user's custom photo URI or preset avatar drawable into a circular {@link ShapeableImageView}.
-     */
-    public static void bindAvatar(@NonNull Context context,
-                                  @NonNull ShapeableImageView imageView,
-                                  int avatarIndex,
-                                  @Nullable String photoUri) {
-        imageView.setShapeAppearanceModel(createCircleShape());
-
-        if (photoUri != null && !photoUri.trim().isEmpty()) {
-            try {
-                Uri uri = Uri.parse(photoUri);
-                try (InputStream is = context.getContentResolver().openInputStream(uri)) {
-                    if (is != null) {
-                        imageView.setImageURI(null);
-                        imageView.setImageURI(uri);
-                        return;
-                    }
-                }
-            } catch (Exception | OutOfMemoryError ignored) {
-                // Fall back to preset avatar drawable when URI is missing or unreadable.
-            }
+        if (focused != null) {
+            focused.clearFocus();
         }
-
-        imageView.setImageResource(getPresetAvatarRes(avatarIndex));
     }
 
-    @DrawableRes
-    private static int getPresetAvatarRes(int avatarIndex) {
-        switch (avatarIndex) {
-            case 1:
-                return R.drawable.ic_avatar_2;
-            case 2:
-                return R.drawable.ic_avatar_3;
-            case 3:
-                return R.drawable.ic_avatar_4;
-            case 0:
-            default:
-                return R.drawable.ic_avatar_1;
-        }
+    private static int dp(Context context, float value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 }

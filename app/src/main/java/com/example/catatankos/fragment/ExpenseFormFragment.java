@@ -1,6 +1,5 @@
 package com.example.catatankos.fragment;
 
-import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,9 +15,12 @@ import com.example.catatankos.R;
 import com.example.catatankos.databinding.FragmentExpenseFormBinding;
 import com.example.catatankos.model.DatabaseHelper;
 import com.example.catatankos.model.Expense;
+import com.example.catatankos.util.RupiahTextWatcher;
+import com.google.android.material.datepicker.MaterialDatePicker;
 
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Fragment for adding or editing an expense record.
@@ -26,6 +28,10 @@ import java.util.Locale;
 public class ExpenseFormFragment extends Fragment {
 
     public static final String ARG_EXPENSE_ID = "EXPENSE_ID";
+
+    private static final String TAG_DATE_PICKER = "date_picker";
+    private static final String STATE_DATE = "state_date";
+    private static final String STATE_CATEGORY = "state_category";
 
     private FragmentExpenseFormBinding binding;
     private DatabaseHelper db;
@@ -64,6 +70,7 @@ public class ExpenseFormFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         db = new DatabaseHelper(requireContext());
+        boolean restoring = savedInstanceState != null;
 
         ArrayAdapter<String> categoryAdapter = new ArrayAdapter<>(
                 requireContext(),
@@ -71,7 +78,10 @@ public class ExpenseFormFragment extends Fragment {
                 Expense.CATEGORIES);
         binding.actvCategory.setAdapter(categoryAdapter);
         binding.actvCategory.setOnItemClickListener((parent, itemView, position, id) ->
-                selectedCategory = Expense.CATEGORIES.get(position));
+                selectedCategory = parent.getItemAtPosition(position).toString());
+
+        // Pemisah ribuan otomatis saat mengetik nominal.
+        binding.etAmount.addTextChangedListener(new RupiahTextWatcher());
 
         if (getArguments() != null) {
             expenseId = getArguments().getInt(ARG_EXPENSE_ID, -1);
@@ -82,7 +92,12 @@ public class ExpenseFormFragment extends Fragment {
             binding.btnSave.setText(R.string.form_btn_update);
 
             Expense expense = db.getById(expenseId);
-            if (expense != null) {
+            if (expense == null) {
+                // Data sudah dihapus; tidak ada yang bisa diubah.
+                requireActivity().finish();
+                return;
+            }
+            if (!restoring) {
                 binding.etTitle.setText(expense.getTitle());
                 binding.etAmount.setText(String.valueOf(expense.getAmount()));
 
@@ -93,16 +108,24 @@ public class ExpenseFormFragment extends Fragment {
 
                 String[] parts = expense.getDate().split("-");
                 if (parts.length == 3) {
-                    calendar.set(
-                            Integer.parseInt(parts[0]),
-                            Integer.parseInt(parts[1]) - 1,
-                            Integer.parseInt(parts[2]));
+                    try {
+                        calendar.set(
+                                Integer.parseInt(parts[0]),
+                                Integer.parseInt(parts[1]) - 1,
+                                Integer.parseInt(parts[2]));
+                    } catch (NumberFormatException ignored) {
+                        // Tanggal tersimpan rusak: pakai hari ini.
+                    }
                 }
             }
         } else {
             binding.tvFormTitle.setText(R.string.form_title_add);
             binding.btnSave.setText(R.string.form_btn_save);
-            selectedCategory = Expense.CATEGORIES.get(0);
+        }
+
+        if (restoring) {
+            calendar.setTimeInMillis(savedInstanceState.getLong(STATE_DATE, calendar.getTimeInMillis()));
+            selectedCategory = savedInstanceState.getString(STATE_CATEGORY, selectedCategory);
         }
 
         binding.actvCategory.setText(selectedCategory, false);
@@ -112,6 +135,13 @@ public class ExpenseFormFragment extends Fragment {
         binding.etDate.setOnClickListener(v -> showDatePicker());
         binding.tilDate.setEndIconOnClickListener(v -> showDatePicker());
         binding.btnSave.setOnClickListener(v -> save());
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putLong(STATE_DATE, calendar.getTimeInMillis());
+        outState.putString(STATE_CATEGORY, selectedCategory);
     }
 
     @Override
@@ -128,17 +158,34 @@ public class ExpenseFormFragment extends Fragment {
     }
 
     private void showDatePicker() {
-        new DatePickerDialog(
-                requireContext(),
-                (view, year, month, day) -> {
-                    calendar.set(year, month, day);
-                    if (binding != null) {
-                        binding.etDate.setText(formatDate());
-                    }
-                },
-                calendar.get(Calendar.YEAR),
+        if (getChildFragmentManager().findFragmentByTag(TAG_DATE_PICKER) != null) {
+            return; // cegah dialog ganda saat diketuk dua kali
+        }
+
+        // MaterialDatePicker bekerja dalam UTC: konversi tanggal lokal -> tengah malam UTC.
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(calendar.get(Calendar.YEAR),
                 calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH)).show();
+                calendar.get(Calendar.DAY_OF_MONTH));
+
+        MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText(R.string.form_pick_date)
+                .setSelection(utc.getTimeInMillis())
+                .build();
+
+        picker.addOnPositiveButtonClickListener(selection -> {
+            Calendar picked = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+            picked.setTimeInMillis(selection);
+            calendar.set(
+                    picked.get(Calendar.YEAR),
+                    picked.get(Calendar.MONTH),
+                    picked.get(Calendar.DAY_OF_MONTH));
+            if (binding != null) {
+                binding.etDate.setText(formatDate());
+            }
+        });
+        picker.show(getChildFragmentManager(), TAG_DATE_PICKER);
     }
 
     private void save() {
@@ -148,21 +195,13 @@ public class ExpenseFormFragment extends Fragment {
         String title = binding.etTitle.getText() != null
                 ? binding.etTitle.getText().toString().trim()
                 : "";
-        String amountText = binding.etAmount.getText() != null
-                ? binding.etAmount.getText().toString().trim()
-                : "";
 
         if (title.isEmpty()) {
             binding.tilTitle.setError(getString(R.string.form_error_title_empty));
             return;
         }
 
-        long amount;
-        try {
-            amount = Long.parseLong(amountText);
-        } catch (NumberFormatException e) {
-            amount = 0;
-        }
+        long amount = RupiahTextWatcher.parse(binding.etAmount.getText());
         if (amount <= 0) {
             binding.tilAmount.setError(getString(R.string.form_error_amount_invalid));
             return;

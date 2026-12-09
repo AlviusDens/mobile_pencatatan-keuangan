@@ -2,13 +2,17 @@ package com.example.catatankos;
 
 import android.os.Bundle;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentTransaction;
 
 import com.example.catatankos.databinding.ActivityMainBinding;
 import com.example.catatankos.fragment.DashboardFragment;
@@ -16,100 +20,85 @@ import com.example.catatankos.fragment.ExpenseListFragment;
 import com.example.catatankos.fragment.ProfileFragment;
 
 /**
- * Root activity hosting the 3-tab BottomNavigationView (Dashboard, Catatan, Profil).
+ * Host utama dengan 3 tab bottom navigation: Dashboard, Catatan, dan Profil.
+ * Tiap tab adalah Fragment yang diganti lewat {@link #showTab(int)}.
  */
 public class MainActivity extends AppCompatActivity {
 
-    private static final String KEY_SELECTED_TAB = "selected_tab";
-
     private ActivityMainBinding binding;
-    private int selectedTabId = R.id.nav_dashboard;
+    private int currentTabId = 0;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        applySystemBarInsets();
+        // Edge-to-edge (wajib di Android 15+): beri ruang untuk status bar di atas
+        // dan gesture/navigation bar di bawah bottom navigation.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, 0);
+            binding.bottomNav.setPadding(0, 0, 0, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
 
-        if (savedInstanceState != null) {
-            selectedTabId = savedInstanceState.getInt(KEY_SELECTED_TAB, R.id.nav_dashboard);
-        }
-
-        setupBottomNavigation();
+        binding.bottomNav.setOnItemSelectedListener(item -> {
+            showTab(item.getItemId());
+            return true;
+        });
 
         if (savedInstanceState == null) {
             binding.bottomNav.setSelectedItemId(R.id.nav_dashboard);
         } else {
-            binding.bottomNav.setSelectedItemId(selectedTabId);
+            currentTabId = binding.bottomNav.getSelectedItemId();
         }
-    }
 
-    @Override
-    protected void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putInt(KEY_SELECTED_TAB, selectedTabId);
-    }
-
-    /**
-     * Allows child fragments to switch the active bottom navigation tab cleanly.
-     *
-     * @param menuItemId One of {@code R.id.nav_dashboard}, {@code R.id.nav_notes}, or {@code R.id.nav_profile}.
-     */
-    public void switchToTab(@IdRes int menuItemId) {
-        if (binding != null) {
-            binding.bottomNav.setSelectedItemId(menuItemId);
-        }
-    }
-
-    private void applySystemBarInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer, (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, 0);
-            return insets;
-        });
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, 0, bars.right, bars.bottom);
-            return insets;
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (binding.bottomNav.getSelectedItemId() != R.id.nav_dashboard) {
+                    binding.bottomNav.setSelectedItemId(R.id.nav_dashboard);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
         });
     }
 
-    private void setupBottomNavigation() {
-        binding.bottomNav.setOnItemSelectedListener(item -> showFragmentForTab(item.getItemId()));
-        binding.bottomNav.setOnItemReselectedListener(item -> {
-            // Keep current fragment instance on reselect.
-        });
+    /** Dipanggil fragment untuk berpindah tab, mis. dari Dashboard ke tab Catatan. */
+    public void switchToTab(@IdRes int itemId) {
+        binding.bottomNav.setSelectedItemId(itemId);
     }
 
-    private boolean showFragmentForTab(@IdRes int itemId) {
-        Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
-        if (selectedTabId == itemId && current != null) {
-            return true;
+    private void showTab(@IdRes int itemId) {
+        if (itemId == currentTabId) {
+            return;
         }
-
-        Fragment target;
-        String tag;
-        if (itemId == R.id.nav_dashboard) {
-            target = new DashboardFragment();
-            tag = "tab_dashboard";
-        } else if (itemId == R.id.nav_notes) {
-            target = new ExpenseListFragment();
-            tag = "tab_notes";
-        } else if (itemId == R.id.nav_profile) {
-            target = new ProfileFragment();
-            tag = "tab_profile";
-        } else {
-            return false;
+        Fragment fragment = createFragment(itemId);
+        if (fragment == null) {
+            return;
         }
-
-        selectedTabId = itemId;
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.fragmentContainer, target, tag)
+        currentTabId = itemId;
+        getSupportFragmentManager().beginTransaction()
+                .setReorderingAllowed(true)
+                .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+                .replace(R.id.fragment_container, fragment)
                 .commit();
-        return true;
+    }
+
+    @Nullable
+    private Fragment createFragment(@IdRes int itemId) {
+        if (itemId == R.id.nav_dashboard) {
+            return new DashboardFragment();
+        } else if (itemId == R.id.nav_notes) {
+            return new ExpenseListFragment();
+        } else if (itemId == R.id.nav_profile) {
+            return new ProfileFragment();
+        }
+        return null;
     }
 }

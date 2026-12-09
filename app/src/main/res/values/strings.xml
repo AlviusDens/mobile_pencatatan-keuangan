@@ -1,90 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App Identity -->
-    <string name="app_name">CatatanKos</string>
-    <string name="app_subtitle">Kelola pengeluaran kos lebih rapi</string>
+    <string name="app_name">Catatan Kos</string>
 
-    <!-- Bottom Navigation -->
+    <!-- Navigasi -->
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_notes">Catatan</string>
     <string name="nav_profile">Profil</string>
 
-    <!-- Dashboard -->
-    <string name="dashboard_greeting_format">Halo, %1$s</string>
-    <string name="dashboard_kos_badge_default">Kos Harmoni</string>
-    <string name="dashboard_monthly_expense_label">Pengeluaran Bulan Ini</string>
-    <string name="dashboard_budget_remaining">Sisa anggaran</string>
-    <string name="dashboard_budget_over">Melebihi anggaran</string>
-    <string name="dashboard_budget_progress_format">Terpakai %1$d%% dari %2$s</string>
-    <string name="dashboard_today_label">Hari Ini</string>
-    <string name="dashboard_transaction_count_label">Total Transaksi</string>
-    <string name="dashboard_transaction_count_format">%1$d catatan</string>
-    <string name="dashboard_category_breakdown_title">Pengeluaran per Kategori</string>
-    <string name="dashboard_recent_title">Transaksi Terbaru</string>
-    <string name="dashboard_see_all">Lihat Semua</string>
-    <string name="dashboard_empty_category">Belum ada transaksi di bulan ini.</string>
-    <string name="dashboard_status_safe">Aman</string>
-    <string name="dashboard_status_warn">Hati-hati</string>
-    <string name="dashboard_status_danger">Melebihi</string>
-
-    <!-- Catatan / Expenses List -->
-    <string name="notes_title">Catatan Pengeluaran</string>
-    <string name="notes_subtitle_format">%1$s · %2$d transaksi</string>
-    <string name="notes_total_month_label">Total Bulan Ini</string>
-    <string name="notes_filter_all">Semua</string>
-    <string name="notes_search_hint">Cari pengeluaran…</string>
-    <string name="notes_empty_title">Belum ada pengeluaran</string>
-    <string name="notes_empty_subtitle">Tekan tombol + di kanan bawah untuk mencatat pengeluaran pertamamu.</string>
-    <string name="action_add_expense">Tambah pengeluaran</string>
-    <string name="action_edit">Ubah</string>
+    <!-- Umum -->
+    <string name="percent_format">%1$d%%</string>
     <string name="action_delete">Hapus</string>
     <string name="action_cancel">Batal</string>
-    <string name="delete_confirm_title">Hapus Pengeluaran?</string>
-    <string name="delete_confirm_message">Pengeluaran \"%1$s\" (%2$s) akan dihapus permanen.</string>
+    <string name="cd_avatar">Foto profil</string>
+    <string name="cd_avatar_option">Pilih avatar %1$d</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_delete">Hapus pengeluaran</string>
+    <string name="cd_add">Tambah pengeluaran</string>
+    <string name="cd_change_photo">Ubah foto profil</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_greeting_format">Halo, %1$s 👋</string>
+    <string name="dashboard_greeting_sub">Pantau pengeluaran bulan ini</string>
+    <string name="dashboard_kos_badge_default">Anak Kos</string>
+    <string name="dashboard_total_label">Total pengeluaran</string>
+    <string name="dashboard_today_label">Hari ini</string>
+    <string name="dashboard_month_label">Bulan ini</string>
+    <string name="dashboard_transaction_count_format">%1$d transaksi</string>
+    <string name="dashboard_budget_progress_format">%1$d%% dari anggaran %2$s</string>
+    <string name="dashboard_budget_remaining">Sisa anggaran</string>
+    <string name="dashboard_budget_over">Melebihi anggaran</string>
+    <string name="dashboard_budget_not_set">Atur anggaran bulanan di tab Profil</string>
+    <string name="dashboard_status_safe">Aman</string>
+    <string name="dashboard_status_warn">Hampir habis</string>
+    <string name="dashboard_status_danger">Melebihi batas</string>
+    <string name="dashboard_status_unset">Belum diatur</string>
+    <string name="dashboard_section_category">Pengeluaran per kategori</string>
+    <string name="dashboard_section_recent">Transaksi terbaru</string>
+    <string name="dashboard_see_all">Lihat semua</string>
+    <string name="dashboard_empty_category">Belum ada pengeluaran bulan ini</string>
+    <string name="dashboard_empty_recent">Belum ada transaksi. Yuk catat pengeluaran pertamamu!</string>
+    <string name="dashboard_quick_add">Catat pengeluaran</string>
+
+    <!-- Catatan -->
+    <string name="notes_title">Catatan</string>
+    <string name="notes_subtitle_format">%1$s • %2$d transaksi</string>
+    <string name="notes_total_label">Total bulan ini</string>
+    <string name="notes_filter_all">Semua</string>
+    <string name="notes_search_hint">Cari catatan atau kategori</string>
+    <string name="notes_empty_title">Belum ada catatan</string>
+    <string name="notes_empty_message">Ketuk tombol + untuk mencatat pengeluaran baru</string>
+    <string name="delete_confirm_title">Hapus pengeluaran?</string>
+    <string name="delete_confirm_message">\"%1$s\" sebesar %2$s akan dihapus permanen.</string>
     <string name="msg_expense_deleted">Pengeluaran dihapus</string>
 
-    <!-- Form (Add / Edit) -->
-    <string name="form_title_add">Tambah Pengeluaran</string>
-    <string name="form_title_edit">Edit Pengeluaran</string>
-    <string name="form_hint_title">Nama pengeluaran (mis. Makan siang)</string>
-    <string name="form_label_category">Kategori</string>
-    <string name="form_hint_amount">Jumlah (Rp)</string>
-    <string name="form_hint_date">Tanggal</string>
+    <!-- Form -->
+    <string name="form_title_add">Catat Pengeluaran</string>
+    <string name="form_title_edit">Ubah Pengeluaran</string>
     <string name="form_btn_save">Simpan</string>
     <string name="form_btn_update">Perbarui</string>
-    <string name="form_error_title_empty">Nama pengeluaran wajib diisi</string>
-    <string name="form_error_amount_invalid">Isi jumlah dengan angka lebih dari 0</string>
+    <string name="form_hint_title">Judul pengeluaran</string>
+    <string name="form_hint_amount">Jumlah</string>
+    <string name="form_hint_category">Kategori</string>
+    <string name="form_hint_date">Tanggal</string>
+    <string name="form_pick_date">Pilih tanggal</string>
+    <string name="form_error_title_empty">Judul tidak boleh kosong</string>
+    <string name="form_error_amount_invalid">Masukkan jumlah yang valid</string>
     <string name="msg_expense_added">Pengeluaran ditambahkan</string>
     <string name="msg_expense_updated">Pengeluaran diperbarui</string>
-    <string name="cd_back">Kembali</string>
 
     <!-- Profil -->
-    <string name="profile_title">Profil &amp; Anggaran</string>
-    <string name="profile_change_photo">Ganti Foto</string>
-    <string name="profile_choose_avatar">Pilih Avatar Bawaan</string>
-    <string name="profile_choose_gallery">Pilih Foto dari Galeri</string>
-    <string name="profile_remove_photo">Gunakan Avatar Bawaan</string>
-    <string name="profile_section_identity">Data Penghuni Kos</string>
-    <string name="profile_hint_name">Nama Lengkap</string>
-    <string name="profile_hint_kos">Nama Kos</string>
-    <string name="profile_hint_email">Email</string>
-    <string name="profile_section_budget">Target Anggaran Bulanan</string>
-    <string name="profile_hint_budget">Anggaran Bulanan (Rp)</string>
-    <string name="profile_budget_helper">Dipakai untuk memantau sisa anggaran di Dashboard</string>
-    <string name="profile_btn_save">Simpan Profil</string>
-    <string name="profile_msg_saved">Profil &amp; anggaran berhasil disimpan</string>
-    <string name="profile_error_name">Nama wajib diisi</string>
-    <string name="profile_error_budget">Anggaran harus lebih dari 0</string>
-    <string name="profile_stats_title">Ringkasan Bulan Ini</string>
-    <string name="profile_stats_total">Total Pengeluaran</string>
-    <string name="profile_stats_count">Jumlah Catatan</string>
-
-    <!-- Categories -->
-    <string name="cat_food">Makan &amp; Minum</string>
-    <string name="cat_rent">Sewa Kos</string>
-    <string name="cat_transport">Transportasi</string>
-    <string name="cat_internet">Pulsa &amp; Internet</string>
-    <string name="cat_laundry">Laundry</string>
-    <string name="cat_study">Kebutuhan Kuliah</string>
-    <string name="cat_other">Lainnya</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_subtitle">Atur identitas dan anggaran bulananmu</string>
+    <string name="profile_default_name">Anak Kos</string>
+    <string name="profile_choose_avatar">Atau pilih avatar</string>
+    <string name="profile_hint_name">Nama</string>
+    <string name="profile_hint_kos">Nama kos (opsional)</string>
+    <string name="profile_hint_budget">Anggaran bulanan</string>
+    <string name="profile_btn_save">Simpan profil</string>
+    <string name="profile_error_name_empty">Nama tidak boleh kosong</string>
+    <string name="msg_profile_saved">Profil disimpan</string>
+    <string name="msg_photo_failed">Gagal memuat foto</string>
 </resources>
